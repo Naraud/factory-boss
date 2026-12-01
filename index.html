@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Factory Boss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade industrielle, nerveuse, lisible au pouce
+   IDEA: le tableau de bord d'une usine vue en isométrique, comme le jeu d'origine
+   PICTURE: l'usine animée (tapis, robots, entrepôt, camion) occupe le haut de l'écran
+   COLOUR and TYPE: graphite, or industriel, bleu jetons, rouge alerte ; Rubik
+   LAYOUT: solde et niveau, vue usine, onglets, panneau qui défile */
+:root{color-scheme:dark;--bg:#2a2a2a;--card:#0e0e0e;--gold:#d9ab2e;--btn:#6d511d;--blue:#8db6ea;--bbtn:#3f6191;--red:#e5502f;--mut:#8b8b8b;--line:#222}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050505;color:#f3f3f3;font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{fill:currentColor}
+#app{position:relative;width:100%;max-width:520px;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#111;overflow:hidden}
+header{flex:none;height:66px;display:grid;grid-template-columns:52px 1fr 112px;align-items:center;padding:0 10px;background:#0b0b0b}
+#gear{width:44px;height:44px;border:0;background:none;color:#6e6e6e;padding:6px}
+#bal{display:flex;align-items:center;justify-content:center;gap:10px;font-size:clamp(26px,8vw,36px);font-weight:500;white-space:nowrap}
+#lvl{justify-self:end;text-align:center;font-weight:600;font-size:15px;width:104px}
+#lvl .xb{height:5px;background:#333;border-radius:3px;margin-top:6px;overflow:hidden}
+#lvl .xb i{display:block;height:100%;background:var(--gold);width:0}
+.cn,.tk{display:inline-grid;place-items:center;width:1em;height:1em;flex:none;font-style:normal;vertical-align:-.12em}
+.cn{border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe58a,#d8a01b 70%);box-shadow:inset 0 0 0 .07em #b9800d}
+.cn::before{content:"F";font-size:.62em;font-weight:800;color:#8a5a00}
+.tk{clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%);background:var(--blue)}
+.tk::before{content:"J";font-size:.6em;font-weight:800;color:#1d3d69}
+#view{position:relative;flex:1 1 auto;min-height:140px;overflow:hidden;background:#161616;touch-action:none}
+#app.open #view{flex:0 0 31vh;min-height:190px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#banner{position:absolute;left:10px;right:10px;top:10px;height:50px;border-radius:26px;border:2px solid rgba(255,255,255,.14);background:rgba(25,25,25,.55);display:flex;align-items:center;justify-content:center;gap:10px;font-size:clamp(16px,5vw,22px);padding:0 46px;text-align:center;white-space:nowrap;overflow:hidden}
+#banner .ii{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
+#banner b{color:var(--gold);font-weight:600}
+#chips{position:absolute;top:72px;left:0;right:0;display:none;justify-content:center;gap:10px}
+#app.open #chips{display:flex}
+.chip{min-width:72px;height:44px;border-radius:22px;border:0;background:#0b0b0b;font-size:20px;font-weight:700;color:var(--gold);padding:0 14px}
+.chip.half{color:var(--red)}
+.chip.off{opacity:.45;font-size:13px}
+#rings{position:absolute;right:8px;top:72px;display:flex;flex-direction:column;gap:8px}
+#app.open #rings{display:none}
+.ring{position:relative;width:52px;height:52px;border-radius:50%;border:0;background:#0e0e0e;padding:0;display:grid;place-items:center;color:#f0f0f0}
+.ring svg.r{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring svg.r circle{fill:none;stroke-width:4}
+.ring .ic{width:24px;height:24px}
+.ring.x2{font-weight:700;font-size:19px;color:var(--gold)}
+.ring.bad{color:var(--red)}
+#toast{position:absolute;left:50%;top:140px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:92%}
+#toast div{background:#1d1d1d;border:1px solid #6d511d;color:#ffe8b0;padding:9px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:tin .25s ease-out}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+nav{flex:none;display:flex;background:#0b0b0b;height:52px;padding:0 4px}
+nav button{flex:1 1 auto;border:0;background:none;font-size:clamp(10px,2.9vw,12.5px);font-weight:600;display:flex;align-items:center;justify-content:center;gap:3px;border-radius:14px 14px 0 0;white-space:nowrap;padding:0 3px}
+nav button.on{background:var(--bg)}
+nav svg{width:13px;height:13px;flex:none}
+nav .tkv{color:var(--blue);display:flex;align-items:center;gap:3px}
+#strip{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px;background:var(--bg);scroll-snap-type:x proximity;scroll-padding:0 10px}
+#app.open #strip{display:none}
+.sc{flex:0 0 104px;height:132px;background:var(--card);border:0;border-radius:6px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px 4px 12px;scroll-snap-align:start;overflow:hidden}
+.sc .em{font-size:40px;line-height:1;margin-bottom:6px}
+.sc b{font-size:13px;font-weight:600;text-align:center;line-height:1.1}
+.sc .r{font-size:12px;color:var(--gold);margin-top:5px;white-space:nowrap}
+.sc .bb{position:absolute;left:0;right:0;bottom:0;height:4px;background:#333}
+.sc .bb i{display:block;height:100%;background:var(--gold)}
+.sc .upi{position:absolute;top:6px;right:6px;width:16px;height:16px}
+.sc.lk{justify-content:center;gap:8px;color:#ddd}
+.sc.lk small{font-size:11px;color:var(--mut);text-align:center}
+#panel{display:none;flex:1 1 auto;overflow-y:auto;background:var(--bg);padding:10px 10px 30px;-webkit-overflow-scrolling:touch}
+#app.open #panel{display:block}
+.sec{color:#7d7d7d;font-weight:600;font-size:14px;margin:8px 6px 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:6px;margin-bottom:10px;overflow:hidden}
+.pad{padding:14px}
+.row{display:flex;align-items:center;gap:12px}
+.lab{font-weight:600;font-size:clamp(11.5px,3.1vw,13.5px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;text-transform:uppercase;white-space:nowrap}
+.ii{width:22px;height:22px;border-radius:50%;border:1.5px solid #555;background:none;color:#888;font-size:12px;font-weight:600;padding:0;display:inline-grid;place-items:center;flex:none;font-family:Georgia,serif;font-style:italic}
+.btn{flex:none;min-width:92px;min-height:54px;border:0;border-radius:6px;background:var(--btn);color:#fff;font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px;line-height:1.1;white-space:nowrap}
+.btn span{display:flex;align-items:center;gap:5px}
+.btn small{font-size:12px;font-weight:500;opacity:.9}
+.btn.blue{background:var(--bbtn)}
+.btn.off{background:#272727;color:#6a6a6a}
+.btn.off .cn,.btn.off .tk{filter:grayscale(1) brightness(.6)}
+.btn.max{background:none;border:2px solid #2b2b2b;color:#444;font-size:18px}
+.btn.green{background:#2f7a43}
+.btn.ghost{background:none;border:2px solid var(--btn)}
+.btn.wide{width:100%}
+.gold{color:var(--gold)}.red{color:var(--red)}.mut{color:var(--mut)}.blu{color:var(--blue)}
+.bar{height:7px;background:#2e2e2e;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.bar.r i{background:var(--red)}
+.ph{display:flex;align-items:center;gap:14px;padding:14px 14px 12px;border-bottom:2px solid var(--line)}
+.pic{width:64px;height:64px;flex:none;display:grid;place-items:center;font-size:46px;border-radius:12px;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%)}
+.pm{flex:1}
+.pr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pr b{font-size:clamp(18px,5.4vw,24px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rev{font-size:clamp(17px,5vw,22px);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.rev em{font-style:normal;color:#ddd;font-size:.8em}
+.sub{font-size:12px;color:var(--mut);margin-top:5px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cell{padding:12px 8px 12px 12px;border-top:2px solid var(--line);display:flex;flex-direction:column}
+.cell:nth-child(odd){border-right:2px solid var(--line)}
+.cell:nth-child(-n+2){border-top:0}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:10px}
+.big{font-size:clamp(20px,6vw,27px);color:var(--gold);line-height:1;white-space:nowrap}
+.unit{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.2}
+.rbs{display:flex;gap:4px;margin-top:10px}
+.rbs svg{width:19px;height:19px;color:#353535}
+.rbs svg.o{color:var(--gold)}
+.stars{color:#353535;font-size:21px;letter-spacing:1px;white-space:nowrap;margin-top:8px;line-height:1}
+.stars i{font-style:normal;color:var(--gold)}
+.buyrow{display:flex;align-items:center;gap:6px;margin:2px 2px 10px;font-size:13px;color:#aaa}
+.seg{border:0;border-radius:16px;background:#151515;color:#bbb;min-width:52px;height:34px;font-weight:600;font-size:13px}
+.seg.on{background:var(--btn);color:#fff}
+.lock{display:flex;align-items:center;gap:12px;padding:14px}
+.lock .pic{filter:grayscale(1);opacity:.55}
+.ur{display:flex;align-items:center;gap:12px;padding:14px}
+.ur .ico{width:52px;height:52px;flex:none;color:#7d7d7d}
+.ur .ico.bad{color:var(--red)}
+.ur .ico svg{width:100%;height:100%}
+.ur .mid{flex:1}
+.ur .v{font-size:clamp(22px,6.5vw,30px);color:var(--gold);line-height:1.1}
+.ur .v small{font-size:12.5px;color:var(--mut);display:block;margin-top:3px}
+.ur .v.bad{color:var(--red)}
+.ur .bar{margin-top:8px}
+.warn{width:15px;height:15px;flex:none}
+.upi{width:14px;height:14px}
+.stat{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px;font-size:14px}
+.stat b{text-align:right;color:var(--gold);font-weight:500;white-space:nowrap}
+.oh{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.orow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.ot{font-size:clamp(22px,6.6vw,30px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.orw{flex:1;font-size:clamp(15px,4.5vw,20px);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.orw .gold{display:inline-flex;align-items:center;gap:4px}
+.hint{font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.3}
+.reqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));border-top:2px solid var(--line)}
+.req{padding:10px 12px 0;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.req:first-child{border-left:0}
+.req .q{font-size:clamp(14px,4.2vw,18px);white-space:nowrap}
+.req .e{font-size:44px;text-align:center;line-height:1.15}
+.req .es{font-size:12px;color:var(--mut);white-space:nowrap}
+.req .es b{font-weight:500;color:#ddd}
+.req .es.red b{color:var(--red)}
+.req .rb{height:4px;background:#333;margin:4px -12px 0}
+.req .rb i{display:block;height:100%;background:var(--gold)}
+.req .rb.red i{background:var(--red)}
+.bt{display:flex;align-items:center;gap:12px;padding:14px}
+.bt .ico{width:48px;height:48px;flex:none;color:#777;display:grid;place-items:center;font-weight:800;font-size:18px}
+.bt .ico svg{width:40px;height:40px}
+.bt .mid{flex:1}
+.bt .t{font-weight:600;font-size:14px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.bt .v{font-size:clamp(24px,7vw,32px);color:var(--gold);margin-top:6px;line-height:1}
+.bt .v small{font-size:13px;color:var(--mut);margin-left:6px}
+.bt .bar{margin-top:10px}
+.vip{border:2px solid #6d511d;background:#17120a}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}
+.mb{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;background:#161616;border:1px solid #333;border-radius:12px;padding:20px}
+.mb h2{margin:0 0 10px;font-size:24px;font-weight:600}
+.mb p{margin:0 0 12px;color:#cfcfcf;line-height:1.45;font-size:15.5px}
+.mb .big2{font-size:34px;color:var(--gold);display:flex;align-items:center;gap:10px;margin:8px 0 16px}
+.mb textarea{width:100%;height:84px;background:#0b0b0b;color:#ddd;border:1px solid #333;border-radius:8px;padding:8px;font-size:12px;font-family:ui-monospace,monospace;resize:none}
+.mb .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mb .btns .btn{flex:1;min-height:48px}
+.mb hr{border:0;border-top:1px solid #2a2a2a;margin:16px 0}
+.btn.danger{background:#5a1d14}
+@media (prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="gear" aria-label="Paramètres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="4.4" stroke-dasharray="3.6 3.47"/><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3.1" fill="#0b0b0b"/></svg></button>
+    <div id="bal"><i class="cn"></i><span id="balv">0</span></div>
+    <div id="lvl">NIVEAU <span id="lvlv">1</span><div class="xb"><i id="xpf"></i></div></div>
+  </header>
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div id="banner"><button class="ii" data-a="info" data-i="boost" aria-label="Infos boosters">i</button><span id="bannert">Utilisez un booster</span></div>
+    <div id="chips"><button class="chip" id="chip2" data-a="b2">X2</button><button class="chip half" id="chiph" data-a="exp">X½</button></div>
+    <div id="rings">
+      <button class="ring" id="rg0" data-a="gou" aria-label="Entrepôt"></button>
+      <button class="ring" id="rg1" data-a="gou" aria-label="Camion"></button>
+      <button class="ring" id="rg2" data-a="gou" aria-label="Électricité"></button>
+      <button class="ring x2" id="rg3" data-a="b2" aria-label="Boost X2"></button>
+    </div>
+  </div>
+  <nav id="tabs"></nav>
+  <div id="strip"></div>
+  <div id="panel"></div>
+  <div id="toast"></div>
+</div>
+<div id="modal"><div class="mb" id="mbox"></div></div>
+<script>
+{
+const $=q=>document.querySelector(q);
+const app=$('#app'),panel=$('#panel'),strip=$('#strip'),cv=$('#cv'),ctx=cv.getContext('2d'),view=$('#view');
+const CN='<i class="cn"></i>',TK='<i class="tk"></i>';
+const PR=[
+ {n:'« Sapes »',e:'👕',c:'#f0f0f0',d:'#b9bcc0',v:5,sp:12,c0:15,u:0,lv:1},
+ {n:'Sneakers',e:'👟',c:'#3f9d68',d:'#276b44',v:40,sp:10,c0:100,u:300,lv:3},
+ {n:'Cachetons',e:'💊',c:'#f07563',d:'#b8493a',v:300,sp:9,c0:700,u:4000,lv:5},
+ {n:'Parfum de soiffard',e:'🧴',c:'#e8bd4f',d:'#ad8424',v:2200,sp:8,c0:4500,u:5e4,lv:8},
+ {n:'Smartphones',e:'📱',c:'#6584dc',d:'#3d55a3',v:16000,sp:7,c0:3e4,u:6e5,lv:11},
+ {n:'Montres bling',e:'⌚',c:'#d2aa2c',d:'#8f7217',v:1.2e5,sp:6,c0:2e5,u:7.5e6,lv:14},
+ {n:'Consoles',e:'🎮',c:'#9364dd',d:'#613ea3',v:9e5,sp:5,c0:1.3e6,u:9e7,lv:17},
+ {n:'Trottinettes',e:'🛴',c:'#45c4cc',d:'#2a8d93',v:7e6,sp:4,c0:9e6,u:1.1e9,lv:20}
+];
+const RBN=['Assembleur','Contrôle qualité','Emballeur','Viseur laser','Étiqueteur'];
+const RBI=[
+ '<path d="M12 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM7.5 10.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM16.5 10.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 17.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 17.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM21 17.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/>',
+ '<path d="M12 1.5l2.6 2 3.3-.2.9 3.2 2.7 1.9-1.1 3.1 1.1 3.1-2.7 1.9-.9 3.2-3.3-.2-2.6 2-2.6-2-3.3.2-.9-3.2-2.7-1.9 1.1-3.1-1.1-3.1 2.7-1.9.9-3.2 3.3.2z"/><path d="m7.5 12 3 3 6-6" fill="none" stroke="#0e0e0e" stroke-width="2.4"/>',
+ '<path d="M12 2 21 6.5v11L12 22l-9-4.5v-11z"/><path d="M3 6.5 12 11l9-4.5M12 11v11" fill="none" stroke="#0e0e0e" stroke-width="1.6"/>',
+ '<path fill-rule="evenodd" d="M11 1h2v4.1A7 7 0 0 1 18.9 11H23v2h-4.1A7 7 0 0 1 13 18.9V23h-2v-4.1A7 7 0 0 1 5.1 13H1v-2h4.1A7 7 0 0 1 11 5.1zm1 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>',
+ '<path fill-rule="evenodd" d="M7 2h10v5l3 3v12H4V10l3-3zm5 6a1.8 1.8 0 1 0 0 3.6A1.8 1.8 0 0 0 12 8z"/>'
+];
+const I={
+ wh:'<svg viewBox="0 0 24 24"><path d="M1 9 12 3l11 6v12h-4v-8H5v8H1z"/><path d="M7 15h4v2.5H7zM13 15h4v2.5h-4zM7 19h4v2.5H7zM13 19h4v2.5h-4z"/></svg>',
+ tr:'<svg viewBox="0 0 24 24"><path d="M1 5h13v11H1zM15 8h4.5l3.5 4.5V16h-8z"/><circle cx="5.5" cy="18" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/></svg>',
+ bo:'<svg viewBox="0 0 24 24"><path d="M14 1 4 14h7l-2 9 11-14h-7z"/></svg>',
+ cl:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-2.05-4.95L14.5 9.5H22V2l-2.93 2.93A10 10 0 0 0 12 2z"/><path d="M11 7h2.4v5.2l3.3 3.3-1.7 1.7-4-4z"/></svg>',
+ ch:'<svg viewBox="0 0 24 24"><path d="M2 21h20v2H2zM3 14h4v6H3zM9 11h4v9H9zM15 7h4v13h-4z"/><path d="M2.5 10.5 10 4.5l4 3 6.2-5.3 1.3 1.6-7.4 6.3-4-3-6.4 5z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 10V7a6 6 0 0 1 12 0v3h1v12H5V10zm3 0h6V7a3 3 0 0 0-6 0z"/></svg>',
+ warn:'<svg class="warn" viewBox="0 0 24 24"><path d="M12 2 1 21h22z" fill="#e5502f"/><path d="M11 9h2v6h-2zM11 16.5h2v2h-2z" fill="#111"/></svg>',
+ up:'<svg class="upi" viewBox="0 0 24 24"><path d="M12 2 2.5 12H8v10h8V12h5.5z" fill="#d9ab2e"/></svg>',
+ skip:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-2.05-4.95L14.5 9.5H22V2l-2.93 2.93A10 10 0 0 0 12 2z"/><path d="m10 8 6 4-6 4z"/></svg>',
+ boost:'<svg viewBox="0 0 24 24"><path d="M12 2 3 11h5v4h8v-4h5zM8 17h8v2H8zM8 20.5h8V22H8z"/></svg>',
+ gift:'<svg viewBox="0 0 24 24"><path d="M3 8h18v4H3zM4.5 12h15v10h-15z"/><path d="M11 8h2v14h-2z" fill="#0e0e0e"/><path d="M12 8C9 8 6 7 7 4.5S11 4 12 8c1-4 4-5.5 5-3.5S15 8 12 8z"/></svg>'
+};
+const KEY='factoryBoss_v1';
+const now=()=>Date.now();
+const MIN=60e3,HR=3600e3;
+
+function fresh(){return{v:1,money:100,tok:30,xp:0,lvl:1,earned:0,odone:0,play:0,seen:false,
+ lines:PR.map((p,i)=>({on:i===0,sl:0,su:0,rb:0,q:0})),stock:PR.map(()=>0),
+ f:{wh:0,sh:0,pw:0,of:0,ac:0},shipT:60,boosts:{},cd:{},perm:false,orders:[],onum:1,buy:1,last:now()}}
+function merge(a,b){for(const k in b){const x=b[k];if(x&&typeof x==='object'&&!Array.isArray(x)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],x);else a[k]=x}return a}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return fix(merge(fresh(),JSON.parse(r)))}catch(e){}return fresh()}
+function fix(s){while(s.lines.length<PR.length)s.lines.push({on:false,sl:0,su:0,rb:0,q:0});s.lines.length=PR.length;while(s.stock.length<PR.length)s.stock.push(0);s.lines[0].on=true;if(!Array.isArray(s.orders))s.orders=[];return s}
+let S=load();
+function save(){S.last=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- formules ---------- */
+const L=i=>S.lines[i];
+function onIdx(){const a=[];S.lines.forEach((l,i)=>{if(l.on)a.push(i)});return a}
+const nextLine=()=>S.lines.findIndex(l=>!l.on);
+const nominal=i=>{const l=L(i);return PR[i].sp*(1+0.15*l.sl)*Math.pow(1.25,l.rb)};
+const supPct=i=>100+10*L(i).su;
+const pal=i=>Math.floor(L(i).sl/10);
+const value=i=>{const l=L(i);return PR[i].v*supPct(i)/100*Math.pow(1.35,l.q)*Math.pow(2,pal(i))};
+const kwLine=i=>{const l=L(i);return Math.round(5+3*i+0.5*l.sl+2*l.rb)};
+const kwNeed=()=>onIdx().reduce((a,i)=>a+kwLine(i),0);
+const kwHave=()=>25+10*S.f.pw;
+const pf=()=>Math.min(1,kwHave()/Math.max(1,kwNeed()));
+const capAt=l=>Math.round(30*Math.pow(1.18,l)+6*l);
+const cap=()=>capAt(S.f.wh);
+const shipBase=()=>Math.max(12,60-4*S.f.sh);
+const isOn=k=>(S.boosts[k]||0)>now();
+const leftS=k=>Math.max(0,((S.boosts[k]||0)-now())/1000);
+const cdS=k=>Math.max(0,((S.cd[k]||0)-now())/1000);
+const shipInt=()=>shipBase()/(isOn('exp')?2:1);
+const offH=()=>Math.min(24,2+S.f.of);
+const acct=()=>3*S.f.ac;
+const BO={b2:{m:2,d:10*MIN,cd:15*MIN,t:'Boost de revenu 2X'},b5:{m:5,d:4*MIN,cd:45*MIN,t:'Boost de revenu 5X'},b7:{m:7,d:3*MIN,tok:40,t:'Boost de revenu 7X'},exp:{d:5*MIN,cd:20*MIN,t:'Expédition express'}};
+function tempMult(){let m=1;for(const k of['b2','b5','b7'])if(isOn(k))m=Math.max(m,BO[k].m);return m}
+const mult=()=>(S.perm?2:1)*tempMult();
+const prodMin=()=>onIdx().reduce((a,i)=>a+nominal(i),0)*pf();
+function thr(cur){const p=prodMin()/60;if(p<=0)return 1;return Math.min(1,cap()/(cur?shipInt():shipBase())/p)}
+const effRate=i=>nominal(i)*pf()*thr(true);
+function incomeSec(temp){const t=thr(temp),p=pf();let s=0;for(const i of onIdx())s+=nominal(i)*p*t/60*value(i);return s*(S.perm?2:1)*(temp?tempMult():1)}
+const stockTot=()=>onIdx().reduce((a,i)=>a+S.stock[i],0);
+const fillSec=()=>{const p=prodMin()/60;return p>0?cap()/p:Infinity};
+const need=l=>120*Math.pow(2.25,l-1);
+const FAC=[
+ {k:'wh',t:"Capacité de l'entrepôt",ic:'wh',b:40,r:1.6,max:90},
+ {k:'sh',t:"Fréquence d'expédition",ic:'tr',b:80,r:2.3,max:12},
+ {k:'pw',t:'Alimentation électrique',ic:'bo',b:50,r:1.55,max:400},
+ {k:'of',t:'Boost de revenu hors ligne',ic:'cl',b:200,r:1.9,max:22},
+ {k:'ac',t:'Comptabilité',ic:'ch',b:150,r:1.75,max:30}
+];
+const facCost=f=>f.b*Math.pow(f.r,S.f[f.k]);
+const costN=(b,r,l,n)=>b*Math.pow(r,l)*(Math.pow(r,n)-1)/(r-1);
+function maxAff(b,r,l){const c0=b*Math.pow(r,l);if(S.money<c0)return 0;let n=Math.floor(Math.log(S.money*(r-1)/c0+1)/Math.log(r));while(n>1&&costN(b,r,l,n)>S.money)n--;return Math.max(1,n)}
+function bulk(b,r,l){const n=S.buy==='max'?Math.max(1,maxAff(b,r,l)):S.buy;return{n,c:costN(b,r,l,n)}}
+const spGain=(sl,n)=>((1+0.15*(sl+n))*Math.pow(2,Math.floor((sl+n)/10)))/((1+0.15*sl)*Math.pow(2,Math.floor(sl/10)))-1;
+const rbCost=i=>PR[i].c0*30*Math.pow(5,L(i).rb);
+const qCost=i=>PR[i].c0*50*Math.pow(6,L(i).q);
+
+/* ---------- format ---------- */
+const UN=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){if(!isFinite(n))return'∞';n=Math.max(0,n);if(n<1000)return n<10&&n%1?(Math.floor(n*10)/10).toFixed(1).replace('.',','):String(Math.floor(n));let k=Math.floor(Math.log10(n)/3);if(k>UN.length)return n.toExponential(2);let v=n/Math.pow(1000,k);const d=v>=100?0:v>=10?1:2;v=Math.floor(v*Math.pow(10,d))/Math.pow(10,d);return v.toFixed(d).replace('.',',')+UN[k-1]}
+function fmtB(n){if(n<1000)return String(Math.floor(Math.max(0,n)));let k=Math.floor(Math.log10(n)/3);if(k>UN.length)return n.toExponential(3);let v=n/Math.pow(1000,k);const d=v>=100?1:v>=10?2:3;v=Math.floor(v*Math.pow(10,d))/Math.pow(10,d);return v.toFixed(d).replace('.',',')+' '+UN[k-1]}
+function fmtT(s){s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+function fmtD(s){s=Math.round(s);if(s<60)return s+' s';if(s<3600)return Math.round(s/60)+' min';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h+' h'+(m?' '+String(m).padStart(2,'0'):'')}
+const fmtR=n=>n<10?(Math.round(n*10)/10).toString().replace('.',','):fmt(n);
+
+/* ---------- économie ---------- */
+function gain(x){S.money+=x;S.earned+=x;S.xp+=x*(1+acct()/100);lvlCheck()}
+function lvlCheck(){let g=0;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;const t=5+S.lvl;S.tok+=t;g++;toast(`Niveau ${S.lvl} ! +${t} jetons`);const nx=nextLine();if(nx>=0&&PR[nx].lv===S.lvl)toast(`Nouvelle ligne disponible : ${PR[nx].n}`)}if(g)dirty=true}
+function spend(c){if(S.money+1e-9<c){toast('Pas assez de pièces');return false}S.money-=c;return true}
+function spendT(c){if(S.tok<c){toast('Pas assez de jetons');return false}S.tok-=c;return true}
+
+let whFull=false;
+function step(dt){
+ const on=onIdx(),p=pf(),cp=cap();let free=Math.max(0,cp-stockTot()),want=0;const w=[];
+ for(const i of on){w[i]=nominal(i)*p/60*dt;want+=w[i]}
+ const k=want>0?Math.min(1,free/want):0;
+ for(const i of on)S.stock[i]+=w[i]*k;
+ whFull=stockTot()>=cp-1e-6;
+ const si=shipInt();if(S.shipT>si)S.shipT=si;
+ S.shipT-=dt;if(S.shipT<=0){ship();S.shipT=si}
+ let fail=false;
+ for(const o of S.orders)if(o.st==='run'&&now()>o.end){o.st='fail';fail=true;toast(`Commande N°${o.id} ratée…`)}
+ if(fail){S.orders=S.orders.filter(o=>o.st!=='fail');fillOrders();dirty=true}
+ S.play+=dt;
+}
+function ship(){
+ const q=S.stock.map(v=>Math.floor(v+1e-9));let earn=0,n=0;
+ q.forEach((c,i)=>{if(c>0){S.stock[i]=Math.max(0,S.stock[i]-c);earn+=c*value(i);n+=c}});
+ if(!n)return;
+ earn*=mult();
+ const act=S.orders.filter(o=>o.st==='run').sort((a,b)=>a.id-b.id);
+ for(const o of act){for(const r of o.req){const t=Math.min(q[r.i],r.n-r.got);if(t>0){r.got+=t;q[r.i]-=t}}
+  if(o.req.every(r=>r.got>=r.n)){o.st='done';toast(`Commande N°${o.id} complète : réclame ta récompense !`)}}
+ gain(earn);truck.t=0;truck.go=true;floaters.push({t:0,s:'+'+fmt(earn)});dirty=true;
+}
+function genOrder(){
+ const on=onIdx().slice();for(let i=on.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[on[i],on[j]]=[on[j],on[i]]}
+ const k=Math.min(on.length,1+Math.floor(Math.random()*3)),pick=on.slice(0,k).sort((a,b)=>a-b);
+ let Ts=[1,2,3,5,8,10,15].filter(t=>t*60>=shipBase()*2.4);if(!Ts.length)Ts=[15];
+ const T=Ts[Math.floor(Math.random()*Ts.length)],t=thr(false),p=pf();
+ const req=pick.map(i=>({i,n:Math.max(5,Math.round(nominal(i)*p*t*T*(0.45+Math.random()*0.33))),got:0}));
+ const base=req.reduce((a,r)=>a+r.n*value(r.i),0)*(S.perm?2:1);
+ return{id:S.onum++,T:T*60,st:'idle',end:0,req,reward:Math.round(base*(2.2+Math.random()*1.3+T/15)),tok:Math.random()<0.35?5+Math.floor(Math.random()*11):0};
+}
+function fillOrders(){while(S.orders.length<3)S.orders.push(genOrder())}
+
+/* ---------- actions ---------- */
+let tab=null,dirty=true;
+function A(a,x,el){
+ const i=+x;
+ switch(a){
+ case'tab':openTab(x);return;
+ case'buy':S.buy=x==='max'?'max':+x;break;
+ case'sp':{const b=bulk(PR[i].c0,1.17,L(i).sl);if(spend(b.c)){L(i).sl+=b.n;if(Math.floor(L(i).sl/10)>Math.floor((L(i).sl-b.n)/10))toast(`${PR[i].n} : palier atteint, valeur ×2 !`)}break}
+ case'su':{const b=bulk(PR[i].c0*1.6,1.2,L(i).su);if(spend(b.c))L(i).su+=b.n;break}
+ case'rb':if(L(i).rb<5&&spend(rbCost(i))){toast(`${RBN[L(i).rb]} installé !`);L(i).rb++}break;
+ case'q':if(L(i).q<5&&spend(qCost(i)))L(i).q++;break;
+ case'unl':{const p=PR[i];if(S.lvl<p.lv){toast(`Niveau ${p.lv} requis`);break}if(spend(p.u)){L(i).on=true;toast(`Ligne ${p.n} ouverte !`);focusLine(i)}break}
+ case'fac':{const f=FAC.find(f=>f.k===x);if(S.f[x]>=f.max){toast('Niveau maximum');break}if(spend(facCost(f)))S.f[x]++;break}
+ case'ostart':{const o=S.orders.find(o=>o.id===i);if(o&&o.st==='idle'){o.st='run';o.end=now()+o.T*1000}break}
+ case'ocancel':{S.orders=S.orders.filter(o=>o.id!==i);fillOrders();break}
+ case'oclaim':{const o=S.orders.find(o=>o.id===i);if(o&&o.st==='done'){gain(o.reward);S.tok+=o.tok;S.odone++;toast(`+${fmt(o.reward)} pièces${o.tok?` et +${o.tok} jetons`:''}`);S.orders=S.orders.filter(q=>q!==o);fillOrders()}break}
+ case'oref':{if(cdS('oref')>0){toast('Patiente encore '+fmtT(cdS('oref')));break}S.orders=S.orders.filter(o=>o.st!=='idle');fillOrders();S.cd.oref=now()+10*MIN;break}
+ case'b2':case'b5':case'exp':{if(cdS(a)>0){if(el&&el.classList.contains('chip'))openTab('boost',true);else toast('Disponible dans '+fmtT(cdS(a)));return}const b=BO[a];S.boosts[a]=Math.max(now(),S.boosts[a]||0)+b.d;S.cd[a]=now()+b.cd;toast(b.t+' activé !');break}
+ case'b7':if(spendT(40)){S.boosts.b7=Math.max(now(),S.boosts.b7||0)+BO.b7.d;toast('Boost 7X activé !')}break;
+ case'skip':{const h=i,c={1:100,4:300,24:1000}[h];if(spendT(c)){const g=incomeSec(false)*h*3600;gain(g);toast(`Saut de ${h} h : +${fmt(g)} pièces`)}break}
+ case'perm':if(!S.perm&&spendT(1500)){S.perm=true;toast('Revenus doublés pour toujours !')}break;
+ case'pk':{const P=PACKS.find(p=>p.k===x);if(cdS(x)>0){toast('Disponible dans '+fmtT(cdS(x)));break}S.tok+=P.n;S.cd[x]=now()+P.cd;toast(`+${P.n} jetons`);break}
+ case'info':showInfo(x);return;
+ case'goline':openTab('prod',true);setTimeout(()=>{const e=i<0?null:document.getElementById('pl-'+i);panel.scrollTop=e?e.offsetTop-10:panel.scrollHeight},30);focusLine(i<0?nextLine():i);return;
+ case'gou':openTab('usine',true);return;
+ case'close':closeModal();return;
+ }
+ dirty=true;save();render(true);
+}
+const PACKS=[
+ {k:'pk1',t:'Pack gratuit',n:10,cd:6*HR},
+ {k:'pk2',t:'Pack bonus',n:20,cd:3*HR},
+ {k:'pk3',t:'Coffre du patron',n:50,cd:24*HR}
+];
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;A(b.dataset.a,b.dataset.i,b)});
+let pd=0;for(const el of[panel,strip])el.addEventListener('pointerdown',()=>{pd=Infinity});
+for(const ev of['pointerup','pointercancel'])window.addEventListener(ev,()=>{if(pd===Infinity)pd=performance.now()+350});
+
+function openTab(t,keep){tab=keep?t:(tab===t)?null:t;app.classList.toggle('open',!!tab);panel.scrollTop=0;dirty=true;render(true);setTimeout(resize,0)}
+
+/* ---------- rendu UI ---------- */
+const TABS=[['prod','PRODUITS'],['usine','USINE'],['cmd','COMMANDES'],['boost','BOOST'],['shop','BOUTIQUE']];
+function anyProdUp(){for(const i of onIdx()){const l=L(i),p=PR[i];if(p.c0*Math.pow(1.17,l.sl)<=S.money||p.c0*1.6*Math.pow(1.2,l.su)<=S.money||(l.rb<5&&rbCost(i)<=S.money)||(l.q<5&&qCost(i)<=S.money))return true}const n=nextLine();return n>=0&&S.lvl>=PR[n].lv&&S.money>=PR[n].u}
+const facWarn=()=>fillSec()<shipInt()||kwNeed()>kwHave();
+const anyFacUp=()=>FAC.some(f=>S.f[f.k]<f.max&&facCost(f)<=S.money);
+function ordEst(o,r){const left=r.n-r.got;if(left<=0)return 0;const rt=effRate(r.i)/60;return rt>0?left/rt+S.shipT:Infinity}
+const ordLate=o=>o.st==='run'&&o.req.some(r=>ordEst(o,r)>(o.end-now())/1000);
+function tabsHTML(){return TABS.map(([k,t])=>{let ic='';
+ if(k==='prod'&&anyProdUp())ic=I.up;
+ if(k==='usine')ic=facWarn()?I.warn:anyFacUp()?I.up:'';
+ if(k==='cmd')ic=S.orders.some(ordLate)?I.warn:S.orders.some(o=>o.st==='done')?I.up:'';
+ if(k==='boost'&&(cdS('b2')<=0||cdS('b5')<=0))ic=I.up;
+ if(k==='shop')ic=`<span class="tkv">${TK}${fmt(S.tok)}</span>`;
+ return`<button class="${tab===k?'on':''}" data-a="tab" data-i="${k}">${t}${ic}</button>`}).join('')}
+
+function prodCard(i){
+ const p=PR[i],l=L(i),nom=nominal(i),eff=effRate(i),rev=eff*value(i)*mult();
+ const sp=bulk(p.c0,1.17,l.sl),su=bulk(p.c0*1.6,1.2,l.su);
+ const gs=Math.round(spGain(l.sl,sp.n)*100),gu=Math.round(((100+10*(l.su+su.n))/(100+10*l.su)-1)*100);
+ const rc=rbCost(i),qc=qCost(i),pv=(l.sl%10)*10;
+ const btn=(a,c,g)=>`<button class="btn ${c<=S.money?'':'off'}" data-a="${a}" data-i="${i}"><span>${CN}${fmt(c)}</span><small>${g}</small></button>`;
+ return`<div class="card" id="pl-${i}">
+ <div class="ph"><div class="pic" style="--c:${p.c}">${p.e}</div><div class="pm">
+  <div class="pr"><b>${p.n}</b><span class="rev gold">${CN}${fmt(rev)}<em> / min</em></span></div>
+  <div class="bar"><i style="width:${pv}%"></i></div>
+  <div class="sub">Palier ${pal(i)+1} · valeur ×2 au niveau ${(pal(i)+1)*10} de vitesse (${l.sl}/${(pal(i)+1)*10})</div></div></div>
+ <div class="g2">
+  <div class="cell"><div class="lab">Vitesse de ligne <button class="ii" data-a="info" data-i="speed">i</button></div>
+   <div class="cr"><div><div class="big">${fmtR(eff)}</div><div class="unit">max ${fmtR(nom)}<br>par min</div></div>${btn('sp',sp.c,(sp.n>1?'×'+sp.n+' · ':'')+'+'+gs+'%')}</div></div>
+  <div class="cell"><div class="lab">Robots <button class="ii" data-a="info" data-i="rb">i</button></div>
+   <div class="rbs">${RBI.map((s,k)=>`<svg viewBox="0 0 24 24" class="${k<l.rb?'o':''}">${s}</svg>`).join('')}</div>
+   <div class="cr"><div class="unit">${l.rb>=5?'Ligne<br>robotisée':'Prochain :<br>'+RBN[l.rb]}</div>${l.rb>=5?'<button class="btn max" disabled>MAX</button>':btn('rb',rc,'+25%')}</div></div>
+  <div class="cell"><div class="lab">Approvisionnement <button class="ii" data-a="info" data-i="sup">i</button></div>
+   <div class="cr"><div><div class="big">${supPct(i)}%</div><div class="unit">valeur des<br>matières</div></div>${btn('su',su.c,(su.n>1?'×'+su.n+' · ':'')+'+'+gu+'%')}</div></div>
+  <div class="cell"><div class="lab">Qualité des pièces <button class="ii" data-a="info" data-i="q">i</button></div>
+   <div class="stars">${'<i>★</i>'.repeat(l.q)}${'★'.repeat(5-l.q)}</div>
+   <div class="cr"><div class="unit">×${(Math.pow(1.35,l.q)).toFixed(2).replace('.',',')}<br>sur la valeur</div>${l.q>=5?'<button class="btn max" disabled>MAX</button>':btn('q',qc,'+35%')}</div></div>
+ </div></div>`}
+function lockCard(i){const p=PR[i],okL=S.lvl>=p.lv,ok=okL&&S.money>=p.u;
+ return`<div class="card lock"><div class="pic" style="--c:#555">${p.e}</div><div class="pm"><b style="font-size:19px;font-weight:500">${p.n}</b><div class="sub">${okL?'Nouvelle ligne de production disponible':'Disponible au niveau '+p.lv}</div><div class="sub">Valeur de base : ${fmt(p.v)} / produit</div></div>
+ <button class="btn ${ok?'':'off'}" data-a="unl" data-i="${i}">${okL?`<span>${CN}${fmt(p.u)}</span><small>Débloquer</small>`:`<span>${I.lock}Niv. ${p.lv}</span><small>${fmt(p.u)}</small>`}</button></div>`}
+function rProd(){let h=`<div class="buyrow">Acheter ${[1,10,'max'].map(b=>`<button class="seg ${S.buy===b?'on':''}" data-a="buy" data-i="${b}">${b==='max'?'MAX':'×'+b}</button>`).join('')}</div>`;
+ for(const i of onIdx())h+=prodCard(i);const n=nextLine();if(n>=0)h+=lockCard(n);else h+='<div class="sec">Toutes les lignes sont ouvertes. Bravo patron !</div>';return h}
+function facRow(f){
+ const lv=S.f[f.k],mx=lv>=f.max,c=facCost(f);let v='',nx='',bar=0,bad=false;
+ if(f.k==='wh'){const fs=fillSec();bad=fs<shipInt();v=`${fmt(cap())}<small>emplacements · rempli en ${isFinite(fs)?fmtD(fs):'—'}</small>`;nx=`+${fmt(capAt(lv+1)-cap())} empl.`;bar=Math.min(1,stockTot()/cap())}
+ if(f.k==='sh'){v=`${fmtR(shipInt())}<small>secondes entre deux camions${isOn('exp')?' (express)':''}</small>`;nx=`-4 s`;bar=1-S.shipT/shipInt()}
+ if(f.k==='pw'){bad=kwNeed()>kwHave();v=`${kwHave()}kW<small>pour ${kwNeed()}kW requis${bad?' · lignes ralenties':''}</small>`;nx='+10kW';bar=Math.min(1,kwNeed()/kwHave())}
+ if(f.k==='of'){v=`${offH()} heures<small>limite de gains hors ligne</small>`;nx='+1 heure';bar=offH()/24}
+ if(f.k==='ac'){v=`${acct()}%<small>d'XP en plus : monte de niveau plus vite</small>`;nx='+3%';bar=lv/f.max}
+ return`<div class="card ur"><div class="mid"><div class="lab">${f.t} ${bad?I.warn:''}</div><div class="row" style="margin-top:8px"><div class="ico ${bad?'bad':''}">${I[f.ic]}</div><div class="mid"><div class="v ${bad?'bad':''}">${v}</div><div class="bar ${bad?'r':''}"><i style="width:${Math.max(0,Math.min(100,bar*100))}%"></i></div></div></div></div>
+ ${mx?'<button class="btn max" disabled>MAX</button>':`<button class="btn ${c<=S.money?'':'off'}" data-a="fac" data-i="${f.k}"><span>${CN}${fmt(c)}</span><small>${nx}</small></button>`}</div>`}
+function rUsine(){let h=FAC.map(facRow).join('');
+ h+=`<div class="sec">Bilan de l'usine</div><div class="card stat">
+ <span>Production totale</span><b>${fmtR(prodMin())} / min</b>
+ <span>Capacité du camion</span><b>${fmtR(cap()/shipInt()*60)} / min</b>
+ <span>Revenus actuels</span><b>${fmt(incomeSec(true)*60)} / min</b>
+ <span>Multiplicateur</span><b>×${mult()}</b>
+ <span>Stock dans l'entrepôt</span><b>${fmt(stockTot())} / ${fmt(cap())}</b></div>`;return h}
+function orderCard(o){
+ const run=o.st==='run',done=o.st==='done',rem=run?Math.max(0,(o.end-now())/1000):o.T,late=ordLate(o);
+ const b=done?`<button class="btn green" data-a="oclaim" data-i="${o.id}">RÉCLAMER</button>`:run?`<button class="btn ghost" data-a="ocancel" data-i="${o.id}">ANNULER</button>`:`<button class="btn" data-a="ostart" data-i="${o.id}">DÉMARRER</button>`;
+ return`<div class="card"><div class="pad"><div class="oh">COMMANDE N°${o.id} <button class="ii" data-a="info" data-i="cmd">i</button>${late?I.warn:''}</div>
+ <div class="orow"><span class="ot ${run?'red':''} ${done?'gold':''}">${done?'Terminée':fmtT(rem)}</span><span class="orw">Récompense : <span class="gold">${CN}${fmt(o.reward)}</span>${o.tok?`<span class="blu" style="display:inline-flex;align-items:center;gap:4px">+${TK}${o.tok}</span>`:''}</span>${b}</div>
+ ${run?`<div class="bar r" style="margin-top:12px"><i style="width:${(1-rem/o.T)*100}%"></i></div>`:done?'':`<div class="hint">Expédie les produits demandés dans le temps imparti pour réclamer ta récompense.</div>`}</div>
+ <div class="reqs">${o.req.map(r=>{const e=ordEst(o,r),lt=run&&e>rem;return`<div class="req"><div class="q">${run||done?`<span class="gold">${fmt(Math.min(r.got,r.n))}</span> sur ${fmt(r.n)}`:`<b>${fmt(r.n)}</b> <span class="mut">requis</span>`}</div><div class="e">${PR[r.i].e}</div><div class="es ${lt?'red':''}">${run?`<b>${isFinite(e)?fmtT(e):'—'}</b> estimé`:done?'Livré':PR[r.i].n}</div><div class="rb ${lt?'red':''}"><i style="width:${run||done?Math.min(100,r.got/r.n*100):0}%"></i></div></div>`}).join('')}</div></div>`}
+function rCmd(){fillOrders();const o=S.orders.slice().sort((a,b)=>({done:0,run:1,idle:2}[a.st]-{done:0,run:1,idle:2}[b.st])||a.id-b.id);
+ const c=cdS('oref');
+ return o.map(orderCard).join('')+`<div class="card bt"><div class="ico">${I.skip}</div><div class="mid"><div class="t">Nouvelles commandes</div><div class="sub" style="font-size:13px">Toutes les commandes non démarrées seront remplacées.</div></div><button class="btn ${c>0?'off':''}" data-a="oref">${c>0?`<span>${fmtT(c)}</span>`:'<span>Remplacer</span><small>Gratuit</small>'}</button></div>`}
+function boostRow(k,ic,val,dur,btn){const on=isOn(k),tot=BO[k].d/1000;
+ return`<div class="card bt"><div class="ico">${ic}</div><div class="mid"><div class="t">${BO[k].t}</div><div class="v">${val}<small>${on?'actif · '+fmtT(leftS(k)):'pendant '+dur}</small></div><div class="bar"><i style="width:${on?Math.min(100,leftS(k)/tot*100):100}%"></i></div></div>${btn}</div>`}
+function freeBtn(k){const c=cdS(k);return c>0?`<button class="btn off" data-a="${k}"><span>${fmtT(c)}</span><small>recharge</small></button>`:`<button class="btn" data-a="${k}"><span>Activer</span><small>Gratuit</small></button>`}
+function rBoost(){
+ const tb=(c)=>`<button class="btn blue ${S.tok>=c?'':'off'}" data-a="__" ><span>${TK}${fmt(c)}</span></button>`;
+ let h='<div class="sec">Boost temporaire</div>';
+ h+=boostRow('b2',I.boost,'2X','10 min',freeBtn('b2'));
+ h+=boostRow('b5',I.boost,'5X','4 min',freeBtn('b5'));
+ h+=boostRow('b7',I.boost,'7X','3 min',tb(40).replace('__','b7'));
+ h+=boostRow('exp',I.tr,'X½','5 min · camions 2× plus fréquents',freeBtn('exp'));
+ h+='<div class="sec">Saut temporel</div>';
+ const ih=incomeSec(false)*3600;
+ for(const [hh,c] of [[1,100],[4,300],[24,1000]])h+=`<div class="card bt"><div class="ico">${I.skip}</div><div class="mid"><div class="t">Saut temporel <button class="ii" data-a="info" data-i="skip">i</button></div><div class="v">${hh} heure${hh>1?'s':''}<small>+${fmt(ih*hh)} instantanés</small></div></div><button class="btn blue ${S.tok>=c?'':'off'}" data-a="skip" data-i="${hh}"><span>${TK}${fmt(c)}</span></button></div>`;
+ h+='<div class="sec">Boost permanent</div>';
+ h+=`<div class="card bt vip"><div class="ico" style="color:var(--gold)">${I.boost}</div><div class="mid"><div class="t">Boost de revenu permanent 2X <button class="ii" data-a="info" data-i="perm">i</button></div><div class="v">2X<small>pour toujours</small></div></div>${S.perm?'<button class="btn max" disabled>ACQUIS</button>':`<button class="btn blue ${S.tok>=1500?'':'off'}" data-a="perm"><span>${TK}1,5K</span></button>`}</div>`;
+ return h}
+function rShop(){let h=`<div class="card bt vip"><div class="ico" style="font-size:30px;color:var(--blue)">${TK}</div><div class="mid"><div class="t">Tes jetons</div><div class="v blu">${fmt(S.tok)}<small>Gagne-en en montant de niveau, en réussissant des commandes et avec les packs gratuits.</small></div></div></div>`;
+ for(const P of PACKS){const c=cdS(P.k);h+=`<div class="card bt"><div class="ico" style="color:var(--blue)">${I.gift}</div><div class="mid"><div class="t">${P.t}</div><div class="v blu" style="display:flex;align-items:center;gap:8px">${P.n}<small style="margin:0">jetons</small></div><div class="sub">${c>0?'Disponible dans '+fmtT(c):'Disponible maintenant · toutes les '+fmtD(P.cd/1000)}</div></div><button class="btn ${c>0?'off':''}" data-a="pk" data-i="${P.k}">${c>0?`<span>${fmtT(c)}</span>`:'<span>Récupérer</span><small>Gratuit</small>'}</button></div>`}
+ h+=`<div class="sec">À quoi servent les jetons ?</div><div class="card pad" style="color:#bbb;font-size:14px;line-height:1.5">Boost 7X (40), sauts temporels (100 à 1 000) et le boost permanent 2X (1 500). Les niveaux rapportent 5 + niveau jetons chacun.</div>`;
+ return h}
+function stripHTML(){let h='';for(const i of onIdx()){const p=PR[i],l=L(i),up=p.c0*Math.pow(1.17,l.sl)<=S.money||(l.rb<5&&rbCost(i)<=S.money)||(l.q<5&&qCost(i)<=S.money)||p.c0*1.6*Math.pow(1.2,l.su)<=S.money;
+ h+=`<button class="sc" data-a="goline" data-i="${i}">${up?I.up:''}<div class="em">${p.e}</div><b>${p.n}</b><div class="r">${CN} ${fmt(effRate(i)*value(i)*mult())} / min</div><div class="bb"><i style="width:${(l.sl%10)*10}%"></i></div></button>`}
+ const n=nextLine();if(n>=0){const p=PR[n],ok=S.lvl>=p.lv;h+=`<button class="sc lk" data-a="goline" data-i="-1"><b>Ligne<br>disponible</b><small>${ok?CN+' '+fmt(p.u):'Niveau '+p.lv}</small><span class="btn ${ok&&S.money>=p.u?'':'off'}" style="min-height:34px;min-width:84px;font-size:12px">DÉBLOQUER</span></button>`}
+ return h}
+const RC=2*Math.PI*23;
+[I.wh,I.tr,I.bo,'X2'].forEach((ic,k)=>{$('#rg'+k).innerHTML=`<svg class="r" viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" stroke="#2b2b2b"/><circle class="p" cx="26" cy="26" r="23" stroke="#d9ab2e" stroke-dasharray="0 ${RC}"/></svg>`+(k<3?`<span class="ic">${ic}</span>`:'<span>X2</span>')});
+function setRing(k,v,bad,col){const b=$('#rg'+k),c=b.querySelector('.p');c.setAttribute('stroke-dasharray',`${RC*Math.max(0,Math.min(1,v))} ${RC}`);c.setAttribute('stroke',col||(bad?'#e5502f':'#d9ab2e'));b.classList.toggle('bad',!!bad)}
+let lastP='',lastS='',lastT='';
+function render(force){
+ const tt=tabsHTML();if(force||tt!==lastT){$('#tabs').innerHTML=tt;lastT=tt}
+ if(tab){if(force||performance.now()>pd){const h={prod:rProd,usine:rUsine,cmd:rCmd,boost:rBoost,shop:rShop}[tab]();if(force||h!==lastP){panel.innerHTML=h;lastP=h}}}
+ else if(force||performance.now()>pd){const s=stripHTML();if(force||s!==lastS){strip.innerHTML=s;lastS=s}}
+ const fw=stockTot()/cap(),pw=kwNeed()/kwHave(),c2=cdS('b2');
+ setRing(0,fw,fw>=0.999);setRing(1,1-S.shipT/shipInt(),false);setRing(2,pw,pw>1);setRing(3,c2>0?1-c2/(BO.b2.cd/1000):1,false,c2>0?'#555':'#d9ab2e');
+ const bs=[];const tm=tempMult();if(tm>1){let k=['b7','b5','b2'].find(k=>isOn(k)&&BO[k].m===tm);bs.push(`Revenus <b>×${tm}</b> ${fmtT(leftS(k))}`)}if(isOn('exp'))bs.push(`Express <b>${fmtT(leftS('exp'))}</b>`);
+ $('#bannert').innerHTML=bs.length?bs.join(' · '):whFull?'<span class="red">Entrepôt plein !</span>':'Utilisez un booster';
+ const ch2=$('#chip2'),chh=$('#chiph');ch2.classList.toggle('off',c2>0);ch2.textContent=c2>0?fmtT(c2):'X2';const ce=cdS('exp');chh.classList.toggle('off',ce>0);chh.textContent=ce>0?fmtT(ce):'X½';
+}
+function hdr(){
+ if(tab==='shop'){const h=`${TK}<span>${fmt(S.tok)}</span>`;if($('#bal').dataset.h!==h){$('#bal').innerHTML=h;$('#bal').dataset.h=h}$('#bal').dataset.m='t'}
+ else{if($('#bal').dataset.m!=='c'){$('#bal').innerHTML=`${CN}<span id="balv"></span>`;$('#bal').dataset.m='c';$('#bal').dataset.h=''}$('#balv').textContent=fmtB(S.money)}
+ $('#lvlv').textContent=S.lvl;$('#xpf').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
+}
+let tq=[];function toast(t){const d=document.createElement('div');d.textContent=t;const box=$('#toast');box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),2600)}
+
+/* ---------- fenêtres ---------- */
+const INFO={
+ speed:['Vitesse de ligne','Nombre de produits fabriqués par minute. Le grand chiffre tient compte de l’électricité et du camion ; « max » est la vitesse de la ligne. Tous les 10 niveaux, un palier double la valeur des produits.'],
+ rb:['Robots','Cinq robots par ligne : assembleur, contrôle qualité, emballeur, viseur laser et étiqueteur. Chacun accélère la ligne de 25 %, mais consomme de l’électricité.'],
+ sup:['Approvisionnement','Des matières premières de meilleure qualité : chaque niveau ajoute 10 points à la valeur de vente des produits.'],
+ q:['Qualité des pièces','Chaque étoile multiplie la valeur des produits par 1,35. Cinq étoiles maximum.'],
+ cmd:['Commandes','Démarre une commande, puis expédie les produits demandés avant la fin du chrono. Les produits expédiés sont aussi vendus normalement : la récompense est un bonus. Si le temps est écoulé, la commande est perdue.'],
+ boost:['Boosters','X2 double tes revenus pendant 10 minutes. X½ divise par deux le temps entre deux camions pendant 5 minutes. Les deux sont gratuits et se rechargent. Plus de boosts dans l’onglet BOOST.'],
+ skip:['Saut temporel','Encaisse tout de suite ce que ton usine gagnerait pendant cette durée, au rythme actuel (sans les boosts temporaires).'],
+ perm:['Boost permanent','Double définitivement tous les revenus, y compris hors ligne et dans les sauts temporels.']
+};
+function showModal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function showInfo(k){const x=INFO[k];if(x)showModal(`<h2>${x[0]}</h2><p>${x[1]}</p><div class="btns"><button class="btn" data-a="close">OK</button></div>`)}
+$('#gear').addEventListener('click',()=>{
+ let code='';try{code=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
+ showModal(`<h2>Paramètres</h2>
+ <div class="stat" style="padding:0 0 4px"><span>Niveau</span><b>${S.lvl}</b><span>Total gagné</span><b>${fmt(S.earned)}</b><span>Lignes ouvertes</span><b>${onIdx().length} / ${PR.length}</b><span>Commandes réussies</span><b>${S.odone}</b><span>Temps de jeu</span><b>${fmtD(S.play)}</b></div>
+ <hr><p style="margin-bottom:6px"><b>Sauvegarde</b> : copie ce code pour continuer ta partie sur un autre appareil.</p>
+ <textarea id="svc" readonly>${code}</textarea><div class="btns"><button class="btn" id="cpy">Copier le code</button></div>
+ <p style="margin:14px 0 6px">Colle un code pour charger une partie :</p><textarea id="imp" placeholder="Code de sauvegarde"></textarea><div class="btns"><button class="btn" id="impb">Importer</button></div>
+ <hr><div class="btns"><button class="btn danger" id="rst">Réinitialiser</button><button class="btn ghost" data-a="close">Fermer</button></div>`);
+ $('#cpy').onclick=()=>{const t=$('#svc');t.select();const p=navigator.clipboard&&navigator.clipboard.writeText(t.value);if(p)p.then(()=>toast('Code copié'),()=>{try{document.execCommand('copy');toast('Code copié')}catch(e){toast('Sélectionne et copie le code')}});else{try{document.execCommand('copy');toast('Code copié')}catch(e){}}};
+ $('#impb').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#imp').value.trim()))));if(!o||!o.lines)throw 0;S=fix(merge(fresh(),o));save();closeModal();resetVis();render(true);toast('Partie chargée !')}catch(e){toast('Code invalide')}};
+ let arm=false;$('#rst').onclick=()=>{if(!arm){arm=true;$('#rst').textContent='Sûr ? Touche encore';return}S=fresh();S.seen=true;fillOrders();save();closeModal();resetVis();render(true);toast('Nouvelle partie')};
+});
+
+/* ---------- vue isométrique ---------- */
+let W=0,H=0,DPR=1,sc=30;const CO=Math.cos(Math.PI/6);
+const cam={x:7.4,y:-2.7,tx:null,ty:null};
+function resize(){const r=view.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);sc=Math.max(17,Math.min(34,W/19))}
+const ro=new ResizeObserver(resize);ro.observe(view);
+const P=(x,y,z)=>[((x-y)-(cam.x-cam.y))*CO*sc+W/2,((x+y)-(cam.x+cam.y))*0.5*sc-z*sc*0.82+H*0.56];
+function poly(pts,f){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)ctx.lineTo(pts[k][0],pts[k][1]);ctx.closePath();ctx.fillStyle=f;ctx.fill()}
+function box(x,y,z,w,d,h,t,l,r){const a=P(x,y+d,z),b=P(x+w,y+d,z),c=P(x+w,y,z),A=P(x,y+d,z+h),B=P(x+w,y+d,z+h),C=P(x+w,y,z+h),D=P(x,y,z+h);poly([a,b,B,A],l);poly([b,c,C,B],r);poly([D,C,B,A],t)}
+function quadX(x,y0,y1,z0,z1,f){poly([P(x,y0,z0),P(x,y1,z0),P(x,y1,z1),P(x,y0,z1)],f)}
+function quadY(y,x0,x1,z0,z1,f){poly([P(x0,y,z0),P(x1,y,z0),P(x1,y,z1),P(x0,y,z1)],f)}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*k);g=Math.round(g*k);b=Math.round(b*k);return`rgb(${Math.min(255,r)},${Math.min(255,g)},${Math.min(255,b)})`}
+const LY=i=>i*4.2;
+const RX=[3.5,5.1,6.7,8.3,9.5],RS=[-1,1,-1,1,-1];
+let vis=[],mainItems=[],mainOff=0,T=0,floaters=[];
+const truck={t:9,go:false};
+function resetVis(){vis=PR.map(()=>({it:[],sp:0,off:0,act:false}));mainItems=[]}
+resetVis();
+function anim(dt){
+ T+=dt;const p=pf();
+ for(const i of onIdx()){const v=vis[i];v.act=!whFull&&p>0;if(!v.act)continue;v.off+=dt*1.6;
+  v.sp+=dt*Math.max(0.35,Math.min(2.2,nominal(i)*p/60));while(v.sp>=1){v.sp-=1;if(v.it.length<14)v.it.push(2.3)}
+  for(let k=v.it.length-1;k>=0;k--){v.it[k]+=1.6*dt;if(v.it[k]>=10.4){v.it.splice(k,1);if(mainItems.length<70)mainItems.push({y:LY(i),i})}}}
+ if(!whFull){mainOff+=dt*2.2;for(let k=mainItems.length-1;k>=0;k--){mainItems[k].y-=2.2*dt;if(mainItems[k].y<-4.7)mainItems.splice(k,1)}}
+ truck.t+=dt;for(const f of floaters)f.t+=dt;floaters=floaters.filter(f=>f.t<1.8);
+ if(cam.tx!=null){const k=Math.min(1,dt*5);cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;if(Math.abs(cam.tx-cam.x)+Math.abs(cam.ty-cam.y)<0.02)cam.tx=null}
+}
+function focusLine(i){cam.tx=7.4;cam.ty=LY(i)-2.7;clampCam(true)}
+function lastY(){const on=onIdx();return LY(on[on.length-1])}
+function clampCam(t){const yMax=lastY()+(nextLine()>=0?4:1);const k=t?'t':'';if(t){cam.tx=Math.max(2,Math.min(16,cam.tx));cam.ty=Math.max(-9,Math.min(yMax,cam.ty))}else{cam.x=Math.max(2,Math.min(16,cam.x));cam.y=Math.max(-9,Math.min(yMax,cam.y))}}
+function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+function drawRobot(x,y,side,ph,act){
+ box(x-.32,y-.32,0,.64,.64,.2,'#5d5f63','#3e4044','#4b4d51');
+ const[sx,sy]=P(x,y,.2);ctx.fillStyle='#c9930f';ctx.beginPath();ctx.ellipse(sx,sy,.27*sc,.15*sc,0,0,7);ctx.fill();
+ ctx.fillStyle='#f0b922';ctx.fillRect(sx-.2*sc,sy-.32*sc,.4*sc,.32*sc);ctx.beginPath();ctx.ellipse(sx,sy-.32*sc,.2*sc,.11*sc,0,0,7);ctx.fill();
+ const a=act?T*2.3+ph:ph,dir=side<0?-1:1;
+ const p1=[sx,sy-.36*sc],a1=-Math.PI/2+dir*(.3+.28*Math.sin(a)),L1=.95*sc,L2=.85*sc;
+ const p2=[p1[0]+Math.cos(a1)*L1,p1[1]+Math.sin(a1)*L1],a2=a1+dir*(1.45+.35*Math.sin(a*1.3+1)),p3=[p2[0]+Math.cos(a2)*L2,p2[1]+Math.sin(a2)*L2];
+ ctx.lineCap='round';ctx.strokeStyle='#a8790a';ctx.lineWidth=.3*sc;ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.lineTo(...p3);ctx.stroke();
+ ctx.strokeStyle='#f3bf27';ctx.lineWidth=.2*sc;ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.lineTo(...p3);ctx.stroke();
+ ctx.strokeStyle='#888';ctx.lineWidth=.07*sc;ctx.beginPath();ctx.moveTo(...p3);ctx.lineTo(p3[0],p3[1]+.28*sc);ctx.stroke();
+ ctx.fillStyle='#d8352a';for(const q of[p1,p2]){ctx.beginPath();ctx.arc(q[0],q[1],.11*sc,0,7);ctx.fill()}
+}
+function itemBox(x,y,z,i){const p=PR[i];box(x-.22,y-.22,z,.44,.44,.26,p.c,p.d,shade(p.c,.78))}
+function dashedRect(x0,y0,x1,y1,col){ctx.setLineDash([.25*sc,.2*sc]);ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,.07*sc);ctx.beginPath();const a=P(x0,y0,0),b=P(x1,y0,0),c=P(x1,y1,0),d=P(x0,y1,0);ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.closePath();ctx.stroke();ctx.setLineDash([])}
+function draw(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#141414';ctx.fillRect(0,0,W,H);
+ const on=onIdx(),nx=nextLine(),ymax=(nx>=0?LY(nx):lastY())+3;
+ poly([P(-2,-12,0),P(20,-12,0),P(20,ymax,0),P(-2,ymax,0)],'#222326');
+ ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=-2;x<=20;x++){const a=P(x,-12,0),b=P(x,ymax,0);ctx.moveTo(...a);ctx.lineTo(...b)}
+ for(let y=-12;y<=ymax;y++){const a=P(-2,y,0),b=P(20,y,0);ctx.moveTo(...a);ctx.lineTo(...b)}ctx.stroke();
+ for(const i of on){const y=LY(i);poly([P(1.8,y-.8,0),P(10.2,y-.8,0),P(10.2,y+.8,0),P(1.8,y+.8,0)],'#1a1b1d');dashedRect(-.6,y-2,10,y+2,'rgba(217,171,46,.55)')}
+ poly([P(9.7,-4.6,0),P(11.9,-4.6,0),P(11.9,lastY()+1.4,0),P(9.7,lastY()+1.4,0)],'#1a1b1d');
+ dashedRect(13.6,-10.1,18.6,-7.9,'rgba(217,171,46,.55)');
+ if(nx>=0){const y=LY(nx);dashedRect(-.6,y-2,10,y+2,'rgba(255,255,255,.18)');const[c1,c2]=P(5,y,0);ctx.fillStyle='rgba(255,255,255,.4)';ctx.font=`600 ${Math.round(.42*sc)}px Rubik,sans-serif`;ctx.textAlign='center';ctx.fillText(S.lvl>=PR[nx].lv?'Ligne disponible : '+PR[nx].n:'Niveau '+PR[nx].lv+' : '+PR[nx].n,c1,c2)}
+ const D=[];const add=(d,f)=>D.push([d,f]);
+ add(9.2-10.5,()=>{box(9.2,-10.5,0,4.4,5.9,2.6,'#3a3e45','#8c929a','#a5abb2');quadY(-4.6,9.9,11.7,0,1.25,'#15171a');const[a,b]=P(11.4,-7.6,2.6);ctx.fillStyle='rgba(255,255,255,.35)';ctx.font=`700 ${Math.round(.4*sc)}px Rubik,sans-serif`;ctx.textAlign='center';ctx.fillText('ENTREPÔT',a,b);
+  const fw=Math.min(1,stockTot()/cap());quadX(13.6,-9.6,-5.4,1.9,2.2,'#2a2d31');quadX(13.6,-9.6,-9.6+4.2*fw,1.9,2.2,fw>=.999?'#e5502f':'#d9ab2e')});
+ let dx=0;if(truck.go){const t=truck.t;dx=t<1.1?ease(t/1.1)*16:t<1.9?16:t<3?16*(1-ease((t-1.9)/1.1)):0;if(t>=3)truck.go=false}
+ add(13.9-9.7+dx,()=>{const x=13.9+dx;box(x,-9.7,.3,3,1.3,1.55,'#f2f2f2','#cfd3d8','#e4e7ea');box(x+3.05,-9.7,.3,1.15,1.3,1.15,'#e3a92b','#b5841b','#cf9a24');quadX(x+4.2,-9.5,-8.6,.85,1.3,'#26303d');
+  for(const wx of[x+.6,x+2.4,x+3.6]){const[a,b]=P(wx,-8.4,.25);ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(a,b,.24*sc,.2*sc,0,0,7);ctx.fill()}});
+ const yB=lastY()+1.2,len=yB+4.6;
+ for(let ys=-4.6;ys<yB;ys+=1){const ye=Math.min(yB,ys+1);add(10+ys,()=>{box(10,ys,0,1.6,ye-ys,.8,'#3f4655','#c3c8ce','#d7dbe0');
+  ctx.strokeStyle='#2c313b';ctx.lineWidth=Math.max(1,.05*sc);ctx.beginPath();let f=((yB-mainOff-ys)%.5+.5)%.5;for(let yy=ys+f;yy<ye;yy+=.5){const a=P(10,yy,.8),b=P(11.6,yy,.8);ctx.moveTo(...a);ctx.lineTo(...b)}ctx.stroke()})}
+ for(const m of mainItems)add(10.8+m.y+.6,()=>itemBox(10.8,m.y,.8,m.i));
+ for(const i of on){const y=LY(i),v=vis[i],p=PR[i],l=L(i);
+  add(y-.9,()=>{box(0,y-.9,0,2.2,1.8,1.5,'#eceff2','#c6cbd1','#b0b6bd');quadX(2.2,y-.6,y+.25,.85,1.3,'#2d3137');
+   ctx.fillStyle=v.act?'#3ddc6a':'#e5502f';for(const k of[0,1]){const[a,b]=P(2.2,y-.45+k*.3,1.12);ctx.beginPath();ctx.arc(a,b,.06*sc,0,7);ctx.fill()}
+   quadY(y+.9,.25,1.95,.25,.45,p.c);const[a,b]=P(1.1,y,1.5);ctx.font=`${Math.round(.85*sc)}px sans-serif`;ctx.textAlign='center';ctx.fillText(p.e,a,b-.15*sc)});
+  add(y+1.7,()=>{box(2.2,y-.5,0,7.9,1,.55,'#3f4655','#c3c8ce','#d7dbe0');ctx.strokeStyle='#2c313b';ctx.lineWidth=Math.max(1,.05*sc);ctx.beginPath();const f=v.off%.45;for(let xx=2.2+f;xx<10.1;xx+=.45){const a=P(xx,y-.5,.55),b=P(xx,y+.5,.55);ctx.moveTo(...a);ctx.lineTo(...b)}ctx.stroke()});
+  for(const x of v.it)add(x+y,()=>itemBox(x,y,.55,i));
+  for(let k=0;k<5;k++){const rx=RX[k],ry=y+RS[k]*1.25;if(k<l.rb)add(rx+ry,()=>drawRobot(rx,ry,RS[k],k*1.7+i,v.act));else add(rx+ry-1,()=>{poly([P(rx-.32,ry-.32,0),P(rx+.32,ry-.32,0),P(rx+.32,ry+.32,0),P(rx-.32,ry+.32,0)],'#2b2c30')})}}
+ D.sort((a,b)=>a[0]-b[0]);for(const d of D)d[1]();
+ for(const f of floaters){const[a,b]=P(11,-5.5,2.4+f.t*1.2);ctx.globalAlpha=Math.max(0,1-f.t/1.8);ctx.fillStyle='#ffd35a';ctx.font=`700 ${Math.round(.6*sc)}px Rubik,sans-serif`;ctx.textAlign='center';ctx.fillText(f.s,a,b);ctx.globalAlpha=1}
+}
+let drag=null;
+view.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};cam.tx=null;view.setPointerCapture(e.pointerId)});
+view.addEventListener('pointermove',e=>{if(!drag)return;const a=-(e.clientX-drag.x)/(CO*sc),b=-(e.clientY-drag.y)/(.5*sc);cam.x=drag.cx+(a+b)/2;cam.y=drag.cy+(b-a)/2;clampCam(false)});
+const endDrag=()=>{drag=null};view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);
+
+/* ---------- absence ---------- */
+function away(sec,first){
+ if(sec<5)return;const lim=offH()*3600,t=Math.min(sec,lim),g=incomeSec(false)*t;if(g<=0)return;gain(g);if(sec<90){toast(`+${fmt(g)} pendant ton absence`);return}
+ showModal(`<h2>${first?'Bon retour, patron !':'Pendant ton absence…'}</h2><p>Ton usine a tourné pendant ${fmtD(sec)}${sec>lim?` (limite hors ligne : ${offH()} h)`:''}.</p><div class="big2">${CN}${fmt(g)}</div><div class="btns"><button class="btn" data-a="close">Récupérer</button></div>`);save();dirty=true}
+
+/* ---------- boucle ---------- */
+let lt=performance.now(),ui=0,sv=0;
+function frame(ts){let dt=(ts-lt)/1000;lt=ts;if(dt>5){away(dt,false);dt=0}dt=Math.min(dt,.25);
+ step(dt);anim(dt);if(W>0)draw();hdr();ui+=dt;if(ui>.4||dirty){ui=0;render(false);dirty=false}sv+=dt;if(sv>5){sv=0;save()}requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+window.addEventListener('pagehide',save);
+fillOrders();resize();cam.y=-2.7+Math.min(lastY(),8.4)/2;cam.x=7.4+Math.min(lastY(),8.4)/4;
+const gone=(now()-S.last)/1000;
+if(!S.seen){S.seen=true;showModal(`<h2>Factory Boss</h2><p>Tes lignes fabriquent des produits qui s’entassent dans l’entrepôt. Toutes les quelques secondes, un camion les expédie et tu encaisses.</p><p>Améliore la vitesse, les robots, l’approvisionnement et la qualité. Agrandis l’entrepôt, accélère les camions et garde assez d’électricité. Remplis les commandes pour gagner des bonus et monte de niveau pour ouvrir de nouvelles lignes.</p><p class="mut" style="font-size:13.5px">Glisse sur l’usine pour te déplacer. La partie est enregistrée dans ce navigateur.</p><div class="btns"><button class="btn" data-a="close">C’est parti !</button></div>`)}
+else away(gone,true);
+render(true);save();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
